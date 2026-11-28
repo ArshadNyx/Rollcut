@@ -363,6 +363,50 @@ function dropNoOpPairs(steps) {
     }
     return out;
 }
+const FILLER = new Set([
+    'the',
+    'and',
+    'for',
+    'with',
+    'page',
+    'pages',
+    'section',
+    'screen',
+    'tab',
+    'menu',
+    'area',
+    'view',
+    'top',
+    'bottom',
+    'home',
+    'further',
+    'down',
+    'left',
+    'right',
+    'sidebar',
+    'there',
+    'here',
+    'your',
+    'from',
+    'into',
+    'its',
+    'app',
+]);
+/**
+ * The words a brief's features are named with, reduced to what can appear in
+ * a link: lower case, no filler, plural "s" dropped ("Campaigns" -> "campaign").
+ */
+export function briefWords(features) {
+    const words = new Set();
+    for (const f of features) {
+        for (const raw of `${f.name ?? ''} ${f.where ?? ''}`.toLowerCase().split(/[^a-z0-9]+/)) {
+            if (raw.length < 3 || FILLER.has(raw) || /^\d+$/.test(raw))
+                continue;
+            words.add(raw.length > 4 && raw.endsWith('s') ? raw.slice(0, -1) : raw);
+        }
+    }
+    return [...words];
+}
 /** url (+ README) -> a proposed spec. Never records; a human confirms. */
 export async function plan(options) {
     const log = options.log ?? (() => undefined);
@@ -374,11 +418,17 @@ export async function plan(options) {
         const named = (options.brief?.features ?? [])
             .map((f) => f.where?.trim() ?? '')
             .filter((w) => /^\/[^\s,]*$/.test(w));
+        // Features named in words ("the campaigns page") steer which links are followed.
+        const features = options.brief?.features ?? [];
+        const prefer = briefWords(features);
         site = await observeSite(options.url, {
             viewport,
             storageState: options.storageState,
             include: named,
-            maxPages: Math.max(options.maxPages ?? 4, named.length + 1),
+            prefer,
+            // One page per feature (and the landing page), up to six, so a brief's
+            // features are all seen; a smaller --pages still holds without a brief.
+            maxPages: Math.max(options.maxPages ?? 4, named.length + 1, prefer.length ? Math.min(features.length + 1, 6) : 0),
             onPage: (path, count) => log(`  ${path} — ${count} targets`),
         });
     }

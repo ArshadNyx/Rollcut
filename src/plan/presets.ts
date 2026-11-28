@@ -118,6 +118,7 @@ export function presetPlanner(name: string, preset: Preset): PlanProvider {
           apiKey: firstKey(preset.envKeys),
           keyHint: `Set ${preset.envKeys[0]} — ${preset.keyUrl}`,
           structured: preset.structured,
+          tokenField: name === 'openai' ? 'max_completion_tokens' : 'max_tokens',
         },
         request,
       );

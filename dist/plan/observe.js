@@ -388,6 +388,52 @@ function navigationCandidates(landing, origin, avoid = DEFAULT_AVOID) {
     return out;
 }
 /**
+ * Order links so every brief word gets its page before any word gets a second:
+ * for each word in turn, the best link carrying it (in its path, or in the text
+ * of the link pointing at it: "Campaigns" finds /admin/mail), a section before
+ * its sub-pages. Then the other matches, then the rest in the page's order.
+ */
+export function rankByWords(candidates, words, landing) {
+    if (!words.length)
+        return candidates;
+    const textFor = new Map();
+    for (const e of landing.elements) {
+        const href = /href="([^"]+)"/.exec(e.selector)?.[1];
+        if (!href)
+            continue;
+        try {
+            const key = normalisePath(new URL(href, landing.url).pathname);
+            textFor.set(key, `${textFor.get(key) ?? ''} ${e.name}`.toLowerCase());
+        }
+        catch {
+            continue;
+        }
+    }
+    const info = candidates.map((c, i) => {
+        const path = normalisePath(new URL(c).pathname);
+        const hay = `${path.toLowerCase()} ${textFor.get(path) ?? ''}`;
+        return {
+            c,
+            i,
+            depth: path.split('/').filter(Boolean).length,
+            hits: words.filter((w) => hay.includes(w)),
+        };
+    });
+    const better = (a, b) => b.hits.length - a.hits.length || a.depth - b.depth || a.i - b.i;
+    const out = [];
+    for (const w of words) {
+        const best = info.filter((x) => x.hits.includes(w) && !out.includes(x.c)).sort(better)[0];
+        if (best)
+            out.push(best.c);
+    }
+    out.push(...info
+        .filter((x) => x.hits.length && !out.includes(x.c))
+        .sort(better)
+        .map((x) => x.c));
+    out.push(...candidates.filter((c) => !out.includes(c)));
+    return out;
+}
+/**
  * Observe the landing page and a few pages it links to.
  *
  * A demo that moves between pages needs to know what is on each of them —
@@ -410,7 +456,8 @@ export async function observeSite(url, options = {}) {
         const origin = new URL(landing.url).origin;
         const pages = [landing];
         const wanted = (options.include ?? []).map((p) => new URL(p, origin).href);
-        for (const candidate of [...wanted, ...navigationCandidates(landing, origin, options.avoid)]) {
+        const links = rankByWords(navigationCandidates(landing, origin, options.avoid), options.prefer ?? [], landing);
+        for (const candidate of [...wanted, ...links]) {
             if (pages.length >= maxPages)
                 break;
             try {

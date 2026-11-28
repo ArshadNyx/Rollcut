@@ -1,4 +1,10 @@
 /**
+ * The most a plan may take, as on the Anthropic path. Without a cap, providers
+ * that bill by reservation (OpenRouter) hold credit for the model's whole
+ * output window, 65-131k tokens, and refuse when the balance is lower.
+ */
+export const MAX_OUTPUT_TOKENS = 16000;
+/**
  * One POST to an OpenAI-shaped `/chat/completions`, shared by every provider
  * that speaks that dialect. Uses `fetch` rather than an SDK: keeping this
  * behind PlanProvider is pointless if each backend drags in a dependency an
@@ -27,6 +33,7 @@ export async function chatCompletion(config, request) {
                     { role: 'system', content: system },
                     { role: 'user', content: request.user },
                 ],
+                [config.tokenField ?? 'max_tokens']: MAX_OUTPUT_TOKENS,
                 response_format: config.structured === 'json_schema'
                     ? {
                         type: 'json_schema',
