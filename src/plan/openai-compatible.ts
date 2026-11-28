@@ -20,7 +20,16 @@ export interface OpenAiCompatibleConfig {
    * the field returns unvalidated JSON while looking like it complied.
    */
   structured: StructuredMode;
+  /** OpenAI's reasoning models take max_completion_tokens; everyone else max_tokens. */
+  tokenField?: 'max_tokens' | 'max_completion_tokens';
 }
+
+/**
+ * The most a plan may take, as on the Anthropic path. Without a cap, providers
+ * that bill by reservation (OpenRouter) hold credit for the model's whole
+ * output window, 65-131k tokens, and refuse when the balance is lower.
+ */
+export const MAX_OUTPUT_TOKENS = 16000;
 
 interface ChatCompletion {
   choices?: { message?: { content?: string }; finish_reason?: string }[];
@@ -64,6 +73,7 @@ export async function chatCompletion(
           { role: 'system', content: system },
           { role: 'user', content: request.user },
         ],
+        [config.tokenField ?? 'max_tokens']: MAX_OUTPUT_TOKENS,
         response_format:
           config.structured === 'json_schema'
             ? {
