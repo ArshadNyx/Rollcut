@@ -8,9 +8,9 @@ Rollcut is a GitHub Action that turns every release into a narrated demo video. 
 
 ![Demo](https://img.shields.io/badge/demo-19.7s-8b5cf6)
 
-[![Demo](https://github.com/ArshadNyx/Rollcut/releases/download/v1.3.2/demo.gif)](https://github.com/ArshadNyx/Rollcut/releases/download/v1.3.2/demo.mp4)
+[![Demo](https://github.com/ArshadNyx/Rollcut/releases/download/v1.3.3/demo.gif)](https://github.com/ArshadNyx/Rollcut/releases/download/v1.3.3/demo.mp4)
 
-_Recorded automatically by [Rollcut](https://rollcut.dev) for `v1.3.2`._
+_Recorded automatically by [Rollcut](https://rollcut.dev) for `v1.3.3`._
 
 <!-- rollcut:end -->
 
