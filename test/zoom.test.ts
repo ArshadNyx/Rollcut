@@ -21,6 +21,12 @@ describe('buildZoomFilter', () => {
     expect(filter).toContain(':d=1:');
   });
 
+  it('restamps frames after zoompan at its own rate', () => {
+    expect(buildZoomFilter([{ atMs: 1000, x: 10, y: 10 }], { ...size, fps: 25 })).toMatch(
+      /,setpts=N\/\(25\*TB\)$/,
+    );
+  });
+
   it('drives the animation from in_time, the only time zoompan exposes', () => {
     const filter = buildZoomFilter([{ atMs: 1000, x: 640, y: 360 }], size)!;
     expect(filter).toContain('in_time');
