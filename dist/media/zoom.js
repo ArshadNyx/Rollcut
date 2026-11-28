@@ -77,6 +77,12 @@ export function buildZoomFilter(events, options) {
     const prefix = supersample > 1 ? `scale=iw*${supersample}:ih*${supersample}:flags=bicubic,` : '';
     // d=1 makes zoompan emit one frame per input frame instead of holding each
     // one for a pan; without it a short clip stretches to minutes.
-    return `${prefix}zoompan=z='${z}':x='${x}':y='${y}':d=1:s=${width}x${height}:fps=${fps}`;
+    //
+    // zoompan's output timestamps do not match its output time base. A filter
+    // that reads them, such as the GIF's fps=12, then sees hours of video and
+    // fills the gap with duplicates: 153,600 frames for a 25 s clip, gigabytes
+    // of memory and minutes of CPU. Restamping each frame from its number at
+    // zoompan's own rate gives every later filter the timing it expects.
+    return `${prefix}zoompan=z='${z}':x='${x}':y='${y}':d=1:s=${width}x${height}:fps=${fps},setpts=N/(${fps}*TB)`;
 }
 //# sourceMappingURL=zoom.js.map

@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import ffmpegStatic from 'ffmpeg-static';
 import { runPipeline } from '../../src/pipeline.js';
-import { ZOOM_SCALE } from '../../src/media/zoom.js';
+import { buildZoomFilter, ZOOM_SCALE } from '../../src/media/zoom.js';
 
 const run = promisify(execFile);
 const FFMPEG = (process.env.ROLLCUT_FFMPEG || ffmpegStatic) as unknown as string;
@@ -220,5 +220,56 @@ describe('zoom motion', () => {
     }
     // The header occupies the top of every frame, zoomed or not.
     expect(dark / total).toBeGreaterThan(0.9);
+  });
+});
+
+describe('zoom timestamps', () => {
+  it('hands later filters the right timing, so fps=12 does not flood them with duplicates', async () => {
+    // An MP4's time base is not zoompan's, which is what used to break: fps=12
+    // after the zoom made 153,600 frames from a 25 s clip.
+    const clip = join(dir, 'timing.mp4');
+    await run(FFMPEG, [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=s=640x360:r=30',
+      '-t',
+      '10',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'ultrafast',
+      '-pix_fmt',
+      'yuv420p',
+      clip,
+    ]);
+    const zoom = buildZoomFilter([{ atMs: 4000, x: 320, y: 180 }], {
+      width: 640,
+      height: 360,
+      fps: 30,
+    });
+    const { stdout } = await run(
+      FFMPEG,
+      [
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-i',
+        clip,
+        '-vf',
+        `${zoom},fps=12`,
+        '-f',
+        'framecrc',
+        '-',
+      ],
+      { maxBuffer: 1 << 26 },
+    );
+    const count = stdout.split('\n').filter((l) => l && !l.startsWith('#')).length;
+    expect(count).toBeGreaterThanOrEqual(119);
+    expect(count).toBeLessThanOrEqual(121);
   });
 });
