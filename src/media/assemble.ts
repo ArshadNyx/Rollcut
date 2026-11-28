@@ -14,6 +14,8 @@ export interface AssembleOptions {
   cues: NarrationCue[];
   /** Burn subtitles into the mp4. */
   subtitles?: boolean;
+  /** Make demo.gif as well. Default true. */
+  gif?: boolean;
   /** Video size, so subtitle sizing matches the frame. */
   viewport?: { width: number; height: number };
   /** Clicks to zoom toward. */
@@ -24,7 +26,8 @@ export interface AssembleOptions {
 
 export interface AssembleResult {
   mp4: string;
-  gif: string;
+  /** Undefined when the GIF was turned off (`gif: false`). */
+  gif: string | undefined;
   /** Set when the GIF exceeds GIF_MAX_BYTES, so callers can warn. */
   gifOversize: boolean;
   srt: string | undefined;
@@ -230,6 +233,7 @@ export async function assemble(raw: string, options: AssembleOptions): Promise<A
   }
 
   // The GIF gets the same zoom, so the two tell the same story.
+  const wantGif = options.gif !== false;
   const zoomFilter = buildZoomFilter(options.zooms ?? [], {
     width: style.width,
     height: style.height,
@@ -243,14 +247,14 @@ export async function assemble(raw: string, options: AssembleOptions): Promise<A
     zooms: options.zooms,
     viewport: style,
   });
-  const gif = await toGif(raw, join(outDir, 'demo.gif'), zoomFilter);
+  const gif = wantGif ? await toGif(raw, join(outDir, 'demo.gif'), zoomFilter) : undefined;
 
   await stat(mp4);
-  const gifStat = await stat(gif);
+  const gifStat = gif ? await stat(gif) : undefined;
   return {
     mp4,
     gif,
-    gifOversize: gifStat.size > GIF_MAX_BYTES,
+    gifOversize: (gifStat?.size ?? 0) > GIF_MAX_BYTES,
     srt: srtOut,
     durationSeconds: await probeDurationSeconds(mp4),
     narrated,

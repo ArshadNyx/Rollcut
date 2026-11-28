@@ -24,6 +24,8 @@ export interface PipelineOptions {
   tts?: string;
   narration?: boolean;
   subtitles?: boolean;
+  /** Make demo.gif as well. Default true. */
+  gif?: boolean;
   /** Start the browser from this Playwright storage state file (record behind a login). */
   storageState?: string;
   log?: (message: string) => void;
@@ -95,6 +97,7 @@ export async function runPipeline(options: PipelineOptions): Promise<PipelineRes
     workDir,
     cues,
     subtitles: options.subtitles,
+    gif: options.gif,
     viewport: frame,
     scale: spec.scale,
     zooms: zooms.map((z) => ({ ...z, x: z.x * spec.scale, y: z.y * spec.scale })),

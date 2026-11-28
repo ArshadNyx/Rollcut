@@ -59,6 +59,7 @@ export async function runPipeline(options) {
         workDir,
         cues,
         subtitles: options.subtitles,
+        gif: options.gif,
         viewport: frame,
         scale: spec.scale,
         zooms: zooms.map((z) => ({ ...z, x: z.x * spec.scale, y: z.y * spec.scale })),
