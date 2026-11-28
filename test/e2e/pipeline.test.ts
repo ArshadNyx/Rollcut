@@ -82,7 +82,8 @@ describe('pipeline (silent)', () => {
     expect(result.narrated).toBe(false);
     expect(result.durationSeconds).toBeGreaterThan(1);
 
-    const [mp4, gif] = await Promise.all([stat(result.mp4), stat(result.gif)]);
+    expect(result.gif).toBeDefined();
+    const [mp4, gif] = await Promise.all([stat(result.mp4), stat(result.gif!)]);
     expect(mp4.size).toBeGreaterThan(10_000);
     expect(gif.size).toBeGreaterThan(1_000);
     // Phase 2 target: the GIF has to stay embeddable in a README.
@@ -93,6 +94,18 @@ describe('pipeline (silent)', () => {
     expect(head.subarray(4, 8).toString('ascii')).toBe('ftyp');
     // A silent run must not produce a subtitle sidecar.
     expect(result.srt).toBeUndefined();
+  });
+
+  it('skips the GIF when asked, and still makes the MP4', async () => {
+    const spec = await specFile(['  - navigate: index.html', '  - wait: 200'].join('\n'));
+    const out = join(dir, 'out-no-gif');
+
+    const result = await runPipeline({ specPath: spec, outDir: out, narration: false, gif: false });
+
+    expect(result.gif).toBeUndefined();
+    expect(result.gifOversize).toBe(false);
+    expect((await stat(result.mp4)).size).toBeGreaterThan(10_000);
+    await expect(stat(join(out, 'demo.gif'))).rejects.toThrow();
   });
 
   it('fails with an actionable message when a selector is missing', async () => {

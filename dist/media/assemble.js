@@ -178,6 +178,7 @@ export async function assemble(raw, options) {
         await writeFile(assPath, toAss(cues, style), 'utf8');
     }
     // The GIF gets the same zoom, so the two tell the same story.
+    const wantGif = options.gif !== false;
     const zoomFilter = buildZoomFilter(options.zooms ?? [], {
         width: style.width,
         height: style.height,
@@ -190,13 +191,13 @@ export async function assemble(raw, options) {
         zooms: options.zooms,
         viewport: style,
     });
-    const gif = await toGif(raw, join(outDir, 'demo.gif'), zoomFilter);
+    const gif = wantGif ? await toGif(raw, join(outDir, 'demo.gif'), zoomFilter) : undefined;
     await stat(mp4);
-    const gifStat = await stat(gif);
+    const gifStat = gif ? await stat(gif) : undefined;
     return {
         mp4,
         gif,
-        gifOversize: gifStat.size > GIF_MAX_BYTES,
+        gifOversize: (gifStat?.size ?? 0) > GIF_MAX_BYTES,
         srt: srtOut,
         durationSeconds: await probeDurationSeconds(mp4),
         narrated,

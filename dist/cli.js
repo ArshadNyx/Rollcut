@@ -15,6 +15,7 @@ rollcut repair <spec.yaml> [options]
   --tts <name>      TTS provider: ${Object.keys(PROVIDERS).join(' | ')} (default: ${DEFAULT_PROVIDER}).
   --no-narration    Record silently; skip TTS and subtitles.
   --no-subtitles    Narrate, but do not burn subtitles (demo.srt is still written).
+  --no-gif          Skip demo.gif (the MP4 and subtitles are still made).
   --public-only     Refuse local and private addresses (also ROLLCUT_PUBLIC_ONLY=1).
                     For recording sites on someone else's behalf.
   --storage-state <file>  Start signed in, from a Playwright storage state file.
@@ -58,6 +59,7 @@ function parseArgs(argv) {
         smart: false,
         narration: true,
         subtitles: true,
+        gif: true,
     };
     for (let i = 0; i < rest.length; i++) {
         const flag = rest[i];
@@ -83,6 +85,10 @@ function parseArgs(argv) {
         }
         if (flag === '--no-subtitles') {
             args.subtitles = false;
+            continue;
+        }
+        if (flag === '--no-gif') {
+            args.gif = false;
             continue;
         }
         if (flag === '--public-only') {
@@ -278,13 +284,17 @@ async function main() {
         tts: args.tts,
         narration: args.narration,
         subtitles: args.subtitles,
+        gif: args.gif,
         storageState: args.storageState,
         log: (m) => console.log(m),
     });
-    const [m, g] = await Promise.all([stat(result.mp4), stat(result.gif)]);
+    const m = await stat(result.mp4);
     console.log(`\n${result.mp4}  ${human(m.size)}  ${result.durationSeconds.toFixed(1)}s  ` +
         `${result.narrated ? `narrated (${result.lines} lines)` : 'silent'}`);
-    console.log(`${result.gif}  ${human(g.size)}  silent${result.gifOversize ? '  ⚠ over 8 MB — too large to embed in a README' : ''}`);
+    if (result.gif) {
+        const g = await stat(result.gif);
+        console.log(`${result.gif}  ${human(g.size)}  silent${result.gifOversize ? '  ⚠ over 8 MB — too large to embed in a README' : ''}`);
+    }
     if (result.srt)
         console.log(`${result.srt}`);
     console.log(`done in ${((Date.now() - started) / 1000).toFixed(1)}s`);

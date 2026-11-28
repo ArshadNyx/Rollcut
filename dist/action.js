@@ -32,10 +32,12 @@ async function main() {
         storageState,
         log: (m) => core.info(m),
     });
+    // The Action always makes the GIF: it never passes `gif: false`.
+    const gif = result.gif;
     core.setOutput('mp4', result.mp4);
-    core.setOutput('gif', result.gif);
+    core.setOutput('gif', gif);
     core.setOutput('duration-seconds', result.durationSeconds.toFixed(2));
-    const [mp4Stat, gifStat] = await Promise.all([stat(result.mp4), stat(result.gif)]);
+    const [mp4Stat, gifStat] = await Promise.all([stat(result.mp4), stat(gif)]);
     await core.summary
         .addHeading('Rollcut demo')
         .addTable([
@@ -60,7 +62,7 @@ async function main() {
         if (!token) {
             throw new Error('attach-to-release is on but no `token` was provided. Pass `token: ${{ github.token }}`.');
         }
-        const assets = [result.mp4, result.gif, result.srt]
+        const assets = [result.mp4, gif, result.srt]
             .filter((p) => Boolean(p))
             .map((path) => ({ path: resolve(path), contentType: contentTypeFor(path) }));
         const urls = await attachToRelease({
