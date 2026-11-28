@@ -363,7 +363,35 @@ function dropNoOpPairs(steps) {
     }
     return out;
 }
-const FILLER = new Set(['the', 'and', 'for', 'with', 'page', 'pages', 'section', 'screen', 'tab', 'menu', 'area', 'view', 'top', 'bottom', 'home', 'further', 'down', 'left', 'right', 'sidebar', 'there', 'here', 'your', 'from', 'into', 'its', 'app']);
+const FILLER = new Set([
+    'the',
+    'and',
+    'for',
+    'with',
+    'page',
+    'pages',
+    'section',
+    'screen',
+    'tab',
+    'menu',
+    'area',
+    'view',
+    'top',
+    'bottom',
+    'home',
+    'further',
+    'down',
+    'left',
+    'right',
+    'sidebar',
+    'there',
+    'here',
+    'your',
+    'from',
+    'into',
+    'its',
+    'app',
+]);
 /**
  * The words a brief's features are named with, reduced to what can appear in
  * a link: lower case, no filler, plural "s" dropped ("Campaigns" -> "campaign").

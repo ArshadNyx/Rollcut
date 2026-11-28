@@ -495,7 +495,12 @@ export function rankByWords(
   const info = candidates.map((c, i) => {
     const path = normalisePath(new URL(c).pathname);
     const hay = `${path.toLowerCase()} ${textFor.get(path) ?? ''}`;
-    return { c, i, depth: path.split('/').filter(Boolean).length, hits: words.filter((w) => hay.includes(w)) };
+    return {
+      c,
+      i,
+      depth: path.split('/').filter(Boolean).length,
+      hits: words.filter((w) => hay.includes(w)),
+    };
   });
   const better = (a: (typeof info)[number], b: (typeof info)[number]) =>
     b.hits.length - a.hits.length || a.depth - b.depth || a.i - b.i;
@@ -504,7 +509,12 @@ export function rankByWords(
     const best = info.filter((x) => x.hits.includes(w) && !out.includes(x.c)).sort(better)[0];
     if (best) out.push(best.c);
   }
-  out.push(...info.filter((x) => x.hits.length && !out.includes(x.c)).sort(better).map((x) => x.c));
+  out.push(
+    ...info
+      .filter((x) => x.hits.length && !out.includes(x.c))
+      .sort(better)
+      .map((x) => x.c),
+  );
   out.push(...candidates.filter((c) => !out.includes(c)));
   return out;
 }
@@ -560,7 +570,11 @@ export async function observeSite(
     const pages: PageObservation[] = [landing];
 
     const wanted = (options.include ?? []).map((p) => new URL(p, origin).href);
-    const links = rankByWords(navigationCandidates(landing, origin, options.avoid), options.prefer ?? [], landing);
+    const links = rankByWords(
+      navigationCandidates(landing, origin, options.avoid),
+      options.prefer ?? [],
+      landing,
+    );
     for (const candidate of [...wanted, ...links]) {
       if (pages.length >= maxPages) break;
       try {

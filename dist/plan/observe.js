@@ -412,7 +412,12 @@ export function rankByWords(candidates, words, landing) {
     const info = candidates.map((c, i) => {
         const path = normalisePath(new URL(c).pathname);
         const hay = `${path.toLowerCase()} ${textFor.get(path) ?? ''}`;
-        return { c, i, depth: path.split('/').filter(Boolean).length, hits: words.filter((w) => hay.includes(w)) };
+        return {
+            c,
+            i,
+            depth: path.split('/').filter(Boolean).length,
+            hits: words.filter((w) => hay.includes(w)),
+        };
     });
     const better = (a, b) => b.hits.length - a.hits.length || a.depth - b.depth || a.i - b.i;
     const out = [];
@@ -421,7 +426,10 @@ export function rankByWords(candidates, words, landing) {
         if (best)
             out.push(best.c);
     }
-    out.push(...info.filter((x) => x.hits.length && !out.includes(x.c)).sort(better).map((x) => x.c));
+    out.push(...info
+        .filter((x) => x.hits.length && !out.includes(x.c))
+        .sort(better)
+        .map((x) => x.c));
     out.push(...candidates.filter((c) => !out.includes(c)));
     return out;
 }

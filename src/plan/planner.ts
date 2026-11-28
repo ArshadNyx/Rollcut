@@ -487,7 +487,35 @@ export interface PlanOptions {
   log?: (message: string) => void;
 }
 
-const FILLER = new Set(['the', 'and', 'for', 'with', 'page', 'pages', 'section', 'screen', 'tab', 'menu', 'area', 'view', 'top', 'bottom', 'home', 'further', 'down', 'left', 'right', 'sidebar', 'there', 'here', 'your', 'from', 'into', 'its', 'app']);
+const FILLER = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'page',
+  'pages',
+  'section',
+  'screen',
+  'tab',
+  'menu',
+  'area',
+  'view',
+  'top',
+  'bottom',
+  'home',
+  'further',
+  'down',
+  'left',
+  'right',
+  'sidebar',
+  'there',
+  'here',
+  'your',
+  'from',
+  'into',
+  'its',
+  'app',
+]);
 
 /**
  * The words a brief's features are named with, reduced to what can appear in
@@ -526,7 +554,11 @@ export async function plan(options: PlanOptions): Promise<PlanResult> {
       prefer,
       // One page per feature (and the landing page), up to six, so a brief's
       // features are all seen; a smaller --pages still holds without a brief.
-      maxPages: Math.max(options.maxPages ?? 4, named.length + 1, prefer.length ? Math.min(features.length + 1, 6) : 0),
+      maxPages: Math.max(
+        options.maxPages ?? 4,
+        named.length + 1,
+        prefer.length ? Math.min(features.length + 1, 6) : 0,
+      ),
       onPage: (path, count) => log(`  ${path} — ${count} targets`),
     });
   }
